@@ -128,7 +128,7 @@ public final class JsonPsiImplUtils {
             }
 
             @Override
-            public @Nullable Image getIcon(boolean unused) {
+            public @Nullable Image getIcon() {
                 return JsonIconGroup.json();
             }
         };
