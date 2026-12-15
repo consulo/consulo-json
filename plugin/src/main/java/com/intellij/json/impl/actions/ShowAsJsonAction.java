@@ -156,7 +156,7 @@ final class ShowAsJsonAction extends DumbAwareAction implements AnActionWithSync
         UndoUtil.writeInRunUndoTransparentAction(() -> CodeStyleManager.getInstance(project).reformat(file, true));
 
         virtualFile.setWritable(false);
-        FileEditorManager.getInstance(project).openFile(virtualFile, true);
+        FileEditorManager.getInstance(project).openFileAsync(virtualFile, true);
     }
 
     private static boolean selectOpened(Editor editor, JsonLineExtractor jsonLineExtractor, FileEditorManager fileEditorManager) {
@@ -168,7 +168,7 @@ final class ShowAsJsonAction extends DumbAwareAction implements AnActionWithSync
                     if (line != null && line == jsonLineExtractor.getLine()) {
                         WeakReference<Editor> editorReference = EDITOR_REF_KEY.get(file);
                         if (SoftReference.dereference(editorReference) == editor) {
-                            fileEditorManager.openFile(file, true, true);
+                            fileEditorManager.openFileAsync(file, true, true);
                             return true;
                         }
                     }

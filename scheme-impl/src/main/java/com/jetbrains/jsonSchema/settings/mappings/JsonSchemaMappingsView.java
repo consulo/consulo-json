@@ -16,6 +16,7 @@
  */
 package com.jetbrains.jsonSchema.settings.mappings;
 
+import consulo.navigation.NavigationRunner;
 import com.jetbrains.jsonSchema.JsonMappingKind;
 import com.jetbrains.jsonSchema.JsonSchemaVersion;
 import com.jetbrains.jsonSchema.UserDefinedJsonSchemaConfiguration;
@@ -154,7 +155,7 @@ public final class JsonSchemaMappingsView implements Disposable {
                         showFileNotFound();
                         return;
                     }
-                    OpenFileDescriptorFactory.getInstance(myProject).newBuilder(virtualFile).build().navigate(true);
+                    NavigationRunner.navigate(myProject, OpenFileDescriptorFactory.getInstance(myProject).newBuilder(virtualFile).build(), true);
                 }, uiAccess);
         }).registerCustomShortcutSet(CommonShortcuts.getEditSource(), myUi.getSchemaField().getComponent(), this);
     }

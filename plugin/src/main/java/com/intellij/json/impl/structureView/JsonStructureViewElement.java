@@ -1,6 +1,11 @@
 // Copyright 2000-2023 JetBrains s.r.o. and contributors. Use of this source code is governed by the Apache 2.0 license.
 package com.intellij.json.impl.structureView;
 
+import consulo.annotation.access.RequiredReadAction;
+import consulo.util.concurrent.coroutine.Coroutine;
+import consulo.navigation.NavigationResult;
+import consulo.navigation.NavigationRequest;
+import consulo.navigation.NavigateOptions;
 import com.intellij.json.psi.*;
 import consulo.fileEditor.structureView.StructureViewTreeElement;
 import consulo.fileEditor.structureView.tree.TreeElement;
@@ -28,18 +33,14 @@ public final class JsonStructureViewElement implements StructureViewTreeElement 
     }
 
     @Override
-    public void navigate(boolean requestFocus) {
-        myElement.navigate(requestFocus);
+    public Coroutine<NavigationRequest, NavigationResult> navigateAsync() {
+        return myElement.navigateAsync();
     }
 
     @Override
-    public boolean canNavigate() {
-        return myElement.canNavigate();
-    }
-
-    @Override
-    public boolean canNavigateToSource() {
-        return myElement.canNavigateToSource();
+    @RequiredReadAction
+    public NavigateOptions calcNavigateOptions() {
+        return myElement.calcNavigateOptions();
     }
 
     @Override
