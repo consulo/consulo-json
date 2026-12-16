@@ -79,7 +79,7 @@ public class DescriptionByAnotherPsiElementService implements PersistentStateCom
             myVirtualFilePointer = VirtualFilePointerManager.getInstance().create(url, this, null);
 
             myProvider = project.getApplication().getExtensionPoint(DescriptionByAnotherPsiElementProvider.class)
-                .findFirstSafe( it -> it.getId().equals(providerId));
+                .findFirstSafe(it -> it.getId().equals(providerId));
 
             myId = providerId;
             myPsiElementId = psiElementId;
@@ -127,21 +127,8 @@ public class DescriptionByAnotherPsiElementService implements PersistentStateCom
 
         @Nullable
         public PsiElement getPsiElement() {
-            if (myElementPointer == null) {
-                if (myProvider == null) {
-                    return null;
-                }
-                return ReadAction.compute(() -> {
-                    PsiElement element = myElementPointer == null ? null : myElementPointer.getElement();
-                    if (element == null) {
-                        return null;
-                    }
-                    return myProvider.getPsiElementById(myPsiElementId, myProject);
-                });
-            }
-            else {
-                return myElementPointer.getElement();
-            }
+            tryToInit();
+            return myElementPointer == null ? null : ReadAction.compute(() -> myElementPointer.getElement());
         }
 
         @Override
