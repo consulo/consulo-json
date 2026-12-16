@@ -29,7 +29,6 @@ import consulo.application.dumb.DumbAware;
 import consulo.project.Project;
 import consulo.util.collection.ContainerUtil;
 import consulo.util.io.FileUtil;
-import consulo.util.lang.function.PairProcessor;
 import consulo.virtualFileSystem.LocalFileSystem;
 import consulo.virtualFileSystem.VirtualFile;
 import consulo.virtualFileSystem.VirtualFileSystem;
@@ -38,6 +37,7 @@ import org.jspecify.annotations.Nullable;
 import java.io.File;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiPredicate;
 
 import static com.jetbrains.jsonSchema.internal.JsonFileResolver.isAbsoluteUrl;
 import static com.jetbrains.jsonSchema.internal.JsonFileResolver.isHttpPath;
@@ -73,14 +73,14 @@ public class JsonSchemaUserDefinedProviderFactory implements JsonSchemaProviderF
         private final String myName;
         private final String myFile;
         private @Nullable VirtualFile myVirtualFile;
-        private final List<? extends PairProcessor<Project, VirtualFile>> myPatterns;
+        private final List<? extends BiPredicate<Project, VirtualFile>> myPatterns;
 
         MyProvider(
             Project project,
             JsonSchemaVersion version,
             String name,
             String file,
-            List<? extends PairProcessor<Project, VirtualFile>> patterns
+            List<? extends BiPredicate<Project, VirtualFile>> patterns
         ) {
             myProject = project;
             myVersion = version;
@@ -134,11 +134,11 @@ public class JsonSchemaUserDefinedProviderFactory implements JsonSchemaProviderF
             if (myPatterns.isEmpty() || file.isDirectory() || !file.isValid()) {
                 return false;
             }
-            return myPatterns.stream().anyMatch(processor -> processor.process(myProject, file));
+            return myPatterns.stream().anyMatch(processor -> processor.test(myProject, file));
         }
 
         @Override
-        public boolean equals(Object o) {
+        public boolean equals(@Nullable Object o) {
             if (this == o) {
                 return true;
             }
@@ -146,19 +146,15 @@ public class JsonSchemaUserDefinedProviderFactory implements JsonSchemaProviderF
                 return false;
             }
 
-            MyProvider provider = (MyProvider) o;
+            MyProvider that = (MyProvider) o;
 
-            if (!myName.equals(provider.myName)) {
-                return false;
-            }
-            return FileUtil.pathsEqual(myFile, provider.myFile);
+            return myName.equals(that.myName)
+                && FileUtil.pathsEqual(myFile, that.myFile);
         }
 
         @Override
         public int hashCode() {
-            int result = myName.hashCode();
-            result = 31 * result + FileUtil.pathHashCode(myFile);
-            return result;
+            return 31 * myName.hashCode() + FileUtil.pathHashCode(myFile);
         }
 
         @Override

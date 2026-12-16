@@ -13,14 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-
 package consulo.json.jom.validation.descriptionByAnotherPsiElement;
 
 import consulo.annotation.component.ComponentScope;
 import consulo.annotation.component.ServiceAPI;
 import consulo.annotation.component.ServiceImpl;
-import consulo.application.ApplicationManager;
-import consulo.application.util.function.Computable;
+import consulo.application.ReadAction;
 import consulo.component.persist.PersistentStateComponent;
 import consulo.component.persist.State;
 import consulo.component.persist.Storage;
@@ -31,17 +29,15 @@ import consulo.language.psi.PsiElement;
 import consulo.language.psi.SmartPointerManager;
 import consulo.language.psi.SmartPsiElementPointer;
 import consulo.project.Project;
-import consulo.util.collection.ContainerUtil;
 import consulo.util.lang.Pair;
 import consulo.virtualFileSystem.VirtualFile;
 import consulo.virtualFileSystem.pointer.VirtualFilePointer;
 import consulo.virtualFileSystem.pointer.VirtualFilePointerManager;
+import jakarta.annotation.Nonnull;
+import jakarta.annotation.Nullable;
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 import org.jdom.Element;
-
-import jakarta.annotation.Nonnull;
-import jakarta.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -49,7 +45,7 @@ import java.util.List;
 
 /**
  * @author VISTALL
- * @since 12.11.2015
+ * @since 2015-11-12
  */
 @Singleton
 @State(name = "JSONDescriptionByAnotherPsiElementService", storages = @Storage(StoragePathMacros.WORKSPACE_FILE))
@@ -82,10 +78,8 @@ public class DescriptionByAnotherPsiElementService implements PersistentStateCom
             myProject = project;
             myVirtualFilePointer = VirtualFilePointerManager.getInstance().create(url, this, null);
 
-            myProvider = ContainerUtil.find(
-                ApplicationManager.getApplication().getExtensionList(DescriptionByAnotherPsiElementProvider.class),
-                it -> it.getId().equals(providerId)
-            );
+            myProvider = project.getApplication().getExtensionPoint(DescriptionByAnotherPsiElementProvider.class)
+                .findFirstSafe(it -> it.getId().equals(providerId));
 
             myId = providerId;
             myPsiElementId = psiElementId;
@@ -96,15 +90,12 @@ public class DescriptionByAnotherPsiElementService implements PersistentStateCom
                 return;
             }
 
-            ApplicationManager.getApplication().runReadAction(new Runnable() {
-                @Override
-                public void run() {
-                    PsiElement psiElementById = myProvider.getPsiElementById(myPsiElementId, myProject);
-                    if (psiElementById == null) {
-                        return;
-                    }
-                    myElementPointer = SmartPointerManager.getInstance(myProject).createSmartPsiElementPointer(psiElementById);
+            ReadAction.run(() -> {
+                PsiElement psiElementById = myProvider.getPsiElementById(myPsiElementId, myProject);
+                if (psiElementById == null) {
+                    return;
                 }
+                myElementPointer = SmartPointerManager.getInstance(myProject).createSmartPsiElementPointer(psiElementById);
             });
         }
 
@@ -128,38 +119,16 @@ public class DescriptionByAnotherPsiElementService implements PersistentStateCom
                 return myPsiElementId;
             }
 
-            return ApplicationManager.getApplication().runReadAction(new Computable<String>() {
-                @Override
-                public String compute() {
-                    PsiElement element = myElementPointer.getElement();
-                    if (element == null) {
-                        return null;
-                    }
-                    return myProvider.getIdFromPsiElement(element);
-                }
+            return ReadAction.compute(() -> {
+                PsiElement element = myElementPointer.getElement();
+                return element == null ? null : myProvider.getIdFromPsiElement(element);
             });
         }
 
         @Nullable
         public PsiElement getPsiElement() {
-            if (myElementPointer == null) {
-                if (myProvider == null) {
-                    return null;
-                }
-                return ApplicationManager.getApplication().runReadAction(new Computable<PsiElement>() {
-                    @Override
-                    public PsiElement compute() {
-                        PsiElement element = myElementPointer == null ? null : myElementPointer.getElement();
-                        if (element == null) {
-                            return null;
-                        }
-                        return myProvider.getPsiElementById(myPsiElementId, myProject);
-                    }
-                });
-            }
-            else {
-                return myElementPointer.getElement();
-            }
+            tryToInit();
+            return myElementPointer == null ? null : ReadAction.compute(() -> myElementPointer.getElement());
         }
 
         @Override
@@ -266,13 +235,8 @@ public class DescriptionByAnotherPsiElementService implements PersistentStateCom
             String url = element.getAttributeValue("url");
             String psiElementId = element.getAttributeValue("psiElementId");
 
-            final Info info = new Info(myProject, url, id, psiElementId);
-            ApplicationManager.getApplication().runReadAction(new Runnable() {
-                @Override
-                public void run() {
-                    info.tryToInit();
-                }
-            });
+            Info info = new Info(myProject, url, id, psiElementId);
+            ReadAction.run(info::tryToInit);
             Disposer.register(this, info);
             myRegisteredFiles.add(info);
         }

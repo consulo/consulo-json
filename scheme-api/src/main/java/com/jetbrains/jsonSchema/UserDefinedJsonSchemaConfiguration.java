@@ -29,7 +29,6 @@ import consulo.util.collection.SmartList;
 import consulo.util.io.FileUtil;
 import consulo.util.lang.PatternUtil;
 import consulo.util.lang.StringUtil;
-import consulo.util.lang.function.PairProcessor;
 import consulo.util.xml.serializer.annotation.OptionTag;
 import consulo.util.xml.serializer.annotation.Tag;
 import consulo.util.xml.serializer.annotation.Transient;
@@ -41,6 +40,7 @@ import java.io.File;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BiPredicate;
 import java.util.regex.Pattern;
 
 @Tag("SchemaInfo")
@@ -64,7 +64,7 @@ public final class UserDefinedJsonSchemaConfiguration {
     public List<Item> patterns = new SmartList<>();
     public boolean isIgnoredFile = false;
     @Transient
-    private final SynchronizedClearableLazy<List<PairProcessor<Project, VirtualFile>>> myCalculatedPatterns =
+    private final SynchronizedClearableLazy<List<BiPredicate<Project, VirtualFile>>> myCalculatedPatterns =
         new SynchronizedClearableLazy<>(this::recalculatePatterns);
 
     public UserDefinedJsonSchemaConfiguration() {
@@ -147,16 +147,16 @@ public final class UserDefinedJsonSchemaConfiguration {
         myCalculatedPatterns.drop();
     }
 
-    public List<PairProcessor<Project, VirtualFile>> getCalculatedPatterns() {
+    public List<BiPredicate<Project, VirtualFile>> getCalculatedPatterns() {
         return myCalculatedPatterns.getValue();
     }
 
-    private List<PairProcessor<Project, VirtualFile>> recalculatePatterns() {
-        List<PairProcessor<Project, VirtualFile>> result = new SmartList<>();
+    private List<BiPredicate<Project, VirtualFile>> recalculatePatterns() {
+        List<BiPredicate<Project, VirtualFile>> result = new SmartList<>();
         for (Item patternText : patterns) {
             switch (patternText.mappingKind) {
-                case File -> result.add((project, vfile) -> vfile.equals(getRelativeFile(project, patternText)) ||
-                    vfile.getUrl().equals(Item.neutralizePath(patternText.getPath())));
+                case File -> result.add((project, vFile) -> vFile.equals(getRelativeFile(project, patternText)) ||
+                    vFile.getUrl().equals(Item.neutralizePath(patternText.getPath())));
                 case Pattern -> {
                     String pathText = FileUtil.toSystemIndependentName(patternText.getPath());
                     Pattern pattern = pathText.isEmpty()
@@ -168,13 +168,13 @@ public final class UserDefinedJsonSchemaConfiguration {
                         ? file.getPath()
                         : file.getName()));
                 }
-                case Directory -> result.add((project, vfile) -> {
+                case Directory -> result.add((project, vFile) -> {
                     VirtualFile relativeFile = getRelativeFile(project, patternText);
-                    if (relativeFile == null || !VirtualFileUtil.isAncestor(relativeFile, vfile, true)) {
+                    if (relativeFile == null || !VirtualFileUtil.isAncestor(relativeFile, vFile, true)) {
                         return false;
                     }
                     JsonSchemaService service = JsonSchemaService.Impl.get(project);
-                    return service.isApplicableToFile(vfile);
+                    return service.isApplicableToFile(vFile);
                 });
             }
         }
@@ -213,29 +213,20 @@ public final class UserDefinedJsonSchemaConfiguration {
             return false;
         }
 
-        UserDefinedJsonSchemaConfiguration info = (UserDefinedJsonSchemaConfiguration) o;
+        UserDefinedJsonSchemaConfiguration that = (UserDefinedJsonSchemaConfiguration) o;
 
-        if (applicationDefined != info.applicationDefined) {
-            return false;
-        }
-        if (schemaVersion != info.schemaVersion) {
-            return false;
-        }
-        if (!Objects.equals(name, info.name)) {
-            return false;
-        }
-        if (!Objects.equals(relativePathToSchema, info.relativePathToSchema)) {
-            return false;
-        }
-
-        return Objects.equals(patterns, info.patterns);
+        return applicationDefined == that.applicationDefined
+            && schemaVersion == that.schemaVersion
+            && Objects.equals(name, that.name)
+            && Objects.equals(relativePathToSchema, that.relativePathToSchema)
+            && Objects.equals(patterns, that.patterns);
     }
 
     @Override
     public int hashCode() {
         int result = Objects.hashCode(name);
         result = 31 * result + Objects.hashCode(relativePathToSchema);
-        result = 31 * result + (applicationDefined ? 1 : 0);
+        result = 31 * result + Boolean.hashCode(applicationDefined);
         result = 31 * result + Objects.hashCode(patterns);
         result = 31 * result + schemaVersion.hashCode();
         return result;
@@ -333,12 +324,10 @@ public final class UserDefinedJsonSchemaConfiguration {
                 return false;
             }
 
-            Item item = (Item) o;
+            Item that = (Item) o;
 
-            if (mappingKind != item.mappingKind) {
-                return false;
-            }
-            return Objects.equals(path, item.path);
+            return mappingKind == that.mappingKind
+                && Objects.equals(path, that.path);
         }
 
         @Override
