@@ -31,7 +31,9 @@ import consulo.project.Project;
 import java.util.Objects;
 
 public final class RemoveProhibitedPropertyFix implements LocalQuickFix {
+    @SafeFieldForPreview
     private final JsonValidationError.ProhibitedPropertyIssueData myData;
+    @SafeFieldForPreview
     private final JsonLikeSyntaxAdapter myQuickFixAdapter;
 
     public RemoveProhibitedPropertyFix(JsonValidationError.ProhibitedPropertyIssueData data,

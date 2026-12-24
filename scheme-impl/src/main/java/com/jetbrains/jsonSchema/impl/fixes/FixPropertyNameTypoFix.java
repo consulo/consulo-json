@@ -31,6 +31,7 @@ import java.util.Objects;
 
 public class FixPropertyNameTypoFix implements LocalQuickFix {
     private final String myAltName;
+    @SafeFieldForPreview
     private final JsonLikeSyntaxAdapter myQuickFixAdapter;
 
     public FixPropertyNameTypoFix(String altName,

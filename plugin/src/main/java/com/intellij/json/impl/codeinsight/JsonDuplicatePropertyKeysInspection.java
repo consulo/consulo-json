@@ -14,7 +14,9 @@ import consulo.json.localize.JsonLocalize;
 import consulo.language.Language;
 import consulo.language.editor.inspection.LocalInspectionTool;
 import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
+import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.inspection.ProblemsHolder;
+import consulo.language.editor.intention.preview.IntentionPreviewInfo;
 import consulo.language.editor.rawHighlight.HighlightDisplayLevel;
 import consulo.language.psi.*;
 import consulo.localize.LocalizeValue;
@@ -165,6 +167,16 @@ public class JsonDuplicatePropertyKeysInspection extends LocalInspectionTool {
 
                 EditorPopupHelper.getInstance().showPopupInBestPositionFor(editor, popup);
             }
+        }
+
+        @Override
+        public @Nonnull IntentionPreviewInfo generatePreview(@Nonnull Project project, @Nonnull ProblemDescriptor previewDescriptor) {
+            return IntentionPreviewInfo.EMPTY;
+        }
+
+        @Override
+        public @Nonnull IntentionPreviewInfo generatePreview(@Nonnull Project project, @Nonnull Editor editor, @Nonnull PsiFile psiFile) {
+            return IntentionPreviewInfo.EMPTY;
         }
 
         private static void navigateTo(@Nonnull Editor editor, @Nonnull PsiElement toNavigate) {
