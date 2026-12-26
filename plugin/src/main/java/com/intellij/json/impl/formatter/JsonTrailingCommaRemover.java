@@ -12,6 +12,7 @@ import consulo.document.util.DocumentUtil;
 import consulo.document.util.TextRange;
 import consulo.language.ast.ASTNode;
 import consulo.language.codeStyle.CodeStyle;
+import consulo.language.codeStyle.CodeStyleSettings;
 import consulo.language.codeStyle.PreFormatProcessor;
 import consulo.language.psi.*;
 import consulo.util.collection.ContainerUtil;
@@ -27,14 +28,16 @@ public final class JsonTrailingCommaRemover implements PreFormatProcessor {
         if (rootPsi.getLanguage() != JsonLanguage.INSTANCE) {
             return range;
         }
-        JsonCodeStyleSettings settings = CodeStyle.getCustomSettings(rootPsi.getContainingFile(), JsonCodeStyleSettings.class);
-        if (settings.KEEP_TRAILING_COMMA) {
+        CodeStyleSettings settings = CodeStyle.getSettings(rootPsi.getContainingFile());
+        if (settings.getValues(JsonLanguage.INSTANCE).get(JsonCodeStyle.KEEP_TRAILING_COMMA)) {
             return range;
         }
         PsiDocumentManager psiDocumentManager = PsiDocumentManager.getInstance(rootPsi.getProject());
         Document document = psiDocumentManager.getDocument(rootPsi.getContainingFile());
         if (document == null) {
-            return range;
+            // a file which is only text, the sample of the settings page
+            rootPsi.accept(new Visitor(null));
+            return TextRange.create(range.getStartOffset(), Math.min(range.getEndOffset(), rootPsi.getTextRange().getEndOffset()));
         }
         DocumentUtil.executeInBulk(document, false, () -> {
             psiDocumentManager.doPostponedOperationsAndUnblockDocument(document);
@@ -46,10 +49,10 @@ public final class JsonTrailingCommaRemover implements PreFormatProcessor {
     }
 
     private static final class Visitor extends JsonRecursiveElementVisitor {
-        private final Document myDocument;
+        private final @Nullable Document myDocument;
         private int myOffsetDelta;
 
-        Visitor(Document document) {
+        Visitor(@Nullable Document document) {
             myDocument = document;
         }
 
@@ -77,6 +80,7 @@ public final class JsonTrailingCommaRemover implements PreFormatProcessor {
             PsiElement element = lastElementOrOpeningBrace != null ? lastElementOrOpeningBrace.getNextSibling() : null;
 
             while (element != null) {
+                PsiElement next = element.getNextSibling();
                 if (element.getNode().getElementType() == JsonElementTypes.COMMA ||
                     element instanceof PsiErrorElement && ",".equals(element.getText())) {
                     deleteNode(element.getNode());
@@ -84,11 +88,16 @@ public final class JsonTrailingCommaRemover implements PreFormatProcessor {
                 else if (!(element instanceof PsiComment || element instanceof PsiWhiteSpace)) {
                     break;
                 }
-                element = element.getNextSibling();
+                element = next;
             }
         }
 
         private void deleteNode(@Nonnull ASTNode node) {
+            if (myDocument == null) {
+                node.getTreeParent().removeChild(node);
+                return;
+            }
+
             int length = node.getTextLength();
             myDocument.deleteString(node.getStartOffset() + myOffsetDelta, node.getStartOffset() + length + myOffsetDelta);
             myOffsetDelta -= length;

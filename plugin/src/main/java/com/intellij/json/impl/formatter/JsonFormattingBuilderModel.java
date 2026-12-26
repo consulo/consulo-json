@@ -5,6 +5,8 @@ import com.intellij.json.JsonLanguage;
 import consulo.annotation.component.ExtensionImpl;
 import consulo.language.Language;
 import consulo.language.codeStyle.*;
+import consulo.language.codeStyle.property.CodeStyleValues;
+import consulo.language.codeStyle.property.StandardCodeStyle;
 import jakarta.annotation.Nonnull;
 
 import static com.intellij.json.JsonElementTypes.*;
@@ -14,29 +16,28 @@ public final class JsonFormattingBuilderModel implements FormattingModelBuilder 
     @Override
     public @Nonnull FormattingModel createModel(@Nonnull FormattingContext formattingContext) {
         CodeStyleSettings settings = formattingContext.getCodeStyleSettings();
-        JsonCodeStyleSettings customSettings = settings.getCustomSettings(JsonCodeStyleSettings.class);
+        JsonFormatOptions options = JsonFormatOptions.of(settings.getValues(JsonLanguage.INSTANCE));
         SpacingBuilder spacingBuilder = createSpacingBuilder(settings);
         final JsonBlock block =
-            new JsonBlock(null, formattingContext.getNode(), customSettings, null, Indent.getSmartIndent(Indent.Type.CONTINUATION), null,
+            new JsonBlock(null, formattingContext.getNode(), options, null, Indent.getSmartIndent(Indent.Type.CONTINUATION), null,
                 spacingBuilder);
         return FormattingModelProvider.createFormattingModelForPsiFile(formattingContext.getContainingFile(), block, settings);
     }
 
     static @Nonnull SpacingBuilder createSpacingBuilder(CodeStyleSettings settings) {
-        final JsonCodeStyleSettings jsonSettings = settings.getCustomSettings(JsonCodeStyleSettings.class);
-        final CommonCodeStyleSettings commonSettings = settings.getCommonSettings(JsonLanguage.INSTANCE);
+        CodeStyleValues values = settings.getValues(JsonLanguage.INSTANCE);
 
-        final int spacesBeforeComma = commonSettings.SPACE_BEFORE_COMMA ? 1 : 0;
-        final int spacesBeforeColon = jsonSettings.SPACE_BEFORE_COLON ? 1 : 0;
-        final int spacesAfterColon = jsonSettings.SPACE_AFTER_COLON ? 1 : 0;
+        int spacesBeforeComma = values.get(StandardCodeStyle.SPACE_BEFORE_COMMA) ? 1 : 0;
+        int spacesBeforeColon = values.get(JsonCodeStyle.SPACE_BEFORE_COLON) ? 1 : 0;
+        int spacesAfterColon = values.get(JsonCodeStyle.SPACE_AFTER_COLON) ? 1 : 0;
 
         return new SpacingBuilder(settings, JsonLanguage.INSTANCE)
             .before(COLON).spacing(spacesBeforeColon, spacesBeforeColon, 0, false, 0)
             .after(COLON).spacing(spacesAfterColon, spacesAfterColon, 0, false, 0)
-            .withinPair(L_BRACKET, R_BRACKET).spaceIf(commonSettings.SPACE_WITHIN_BRACKETS, true)
-            .withinPair(L_CURLY, R_CURLY).spaceIf(commonSettings.SPACE_WITHIN_BRACES, true)
+            .withinPair(L_BRACKET, R_BRACKET).spaceIf(values.get(StandardCodeStyle.SPACE_WITHIN_BRACKETS), true)
+            .withinPair(L_CURLY, R_CURLY).spaceIf(values.get(StandardCodeStyle.SPACE_WITHIN_BRACES), true)
             .before(COMMA).spacing(spacesBeforeComma, spacesBeforeComma, 0, false, 0)
-            .after(COMMA).spaceIf(commonSettings.SPACE_AFTER_COMMA);
+            .after(COMMA).spaceIf(values.get(StandardCodeStyle.SPACE_AFTER_COMMA));
     }
 
     @Nonnull

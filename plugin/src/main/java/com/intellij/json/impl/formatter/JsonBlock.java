@@ -20,8 +20,6 @@ import java.util.List;
 
 import static com.intellij.json.JsonElementTypes.*;
 import static com.intellij.json.JsonTokenSets.JSON_CONTAINERS;
-import static com.intellij.json.impl.formatter.JsonCodeStyleSettings.ALIGN_PROPERTY_ON_COLON;
-import static com.intellij.json.impl.formatter.JsonCodeStyleSettings.ALIGN_PROPERTY_ON_VALUE;
 import static com.intellij.json.psi.JsonPsiUtil.hasElementType;
 
 /**
@@ -39,7 +37,7 @@ public final class JsonBlock implements ASTBlock {
   private final Alignment myAlignment;
   private final Indent myIndent;
   private final Wrap myWrap;
-  private final JsonCodeStyleSettings myCustomSettings;
+  private final JsonFormatOptions myOptions;
   private final SpacingBuilder mySpacingBuilder;
   // lazy initialized on first call to #getSubBlocks()
   private List<Block> mySubBlocks = null;
@@ -49,7 +47,7 @@ public final class JsonBlock implements ASTBlock {
 
   public JsonBlock(@Nullable JsonBlock parent,
                    @Nonnull ASTNode node,
-                   @Nonnull JsonCodeStyleSettings customSettings,
+                   @Nonnull JsonFormatOptions options,
                    @Nullable Alignment alignment,
                    @Nonnull Indent indent,
                    @Nullable Wrap wrap,
@@ -61,13 +59,13 @@ public final class JsonBlock implements ASTBlock {
     myIndent = indent;
     myWrap = wrap;
     mySpacingBuilder = spacingBuilder;
-    myCustomSettings = customSettings;
+    myOptions = options;
 
     if (myPsiElement instanceof JsonObject) {
-      myChildWrap = Wrap.createWrap(myCustomSettings.OBJECT_WRAPPING, true);
+      myChildWrap = Wrap.createWrap(myOptions.objectWrapping(), true);
     }
     else if (myPsiElement instanceof JsonArray) {
-      myChildWrap = Wrap.createWrap(myCustomSettings.ARRAY_WRAPPING, true);
+      myChildWrap = Wrap.createWrap(myOptions.arrayWrapping(), true);
     }
     else {
       myChildWrap = null;
@@ -89,7 +87,7 @@ public final class JsonBlock implements ASTBlock {
   @Override
   public @Nonnull List<Block> getSubBlocks() {
     if (mySubBlocks == null) {
-      int propertyAlignment = myCustomSettings.PROPERTY_ALIGNMENT;
+      JsonPropertyAlignment propertyAlignment = myOptions.propertyAlignment();
       ASTNode[] children = myNode.getChildren(null);
       mySubBlocks = new ArrayList<>(children.length);
       for (ASTNode child: children) {
@@ -100,7 +98,7 @@ public final class JsonBlock implements ASTBlock {
     return mySubBlocks;
   }
 
-  private Block makeSubBlock(@Nonnull ASTNode childNode, int propertyAlignment) {
+  private Block makeSubBlock(@Nonnull ASTNode childNode, JsonPropertyAlignment propertyAlignment) {
     Indent indent = Indent.getNoneIndent();
     Alignment alignment = null;
     Wrap wrap = null;
@@ -115,7 +113,7 @@ public final class JsonBlock implements ASTBlock {
         indent = Indent.getNormalIndent();
       }
       else if (hasElementType(childNode, JSON_OPEN_BRACES)) {
-        if (JsonPsiUtil.isPropertyValue(myPsiElement) && propertyAlignment == ALIGN_PROPERTY_ON_VALUE) {
+        if (JsonPsiUtil.isPropertyValue(myPsiElement) && propertyAlignment == JsonPropertyAlignment.ALIGN_ON_VALUE) {
           // WEB-13587 Align compound values on opening brace/bracket, not the whole block
           assert myParent != null && myParent.myParent != null && myParent.myParent.myPropertyValueAlignment != null;
           alignment = myParent.myParent.myPropertyValueAlignment;
@@ -125,16 +123,16 @@ public final class JsonBlock implements ASTBlock {
     // Handle properties alignment
     else if (hasElementType(myNode, PROPERTY) ) {
       assert myParent != null && myParent.myPropertyValueAlignment != null;
-      if (hasElementType(childNode, COLON) && propertyAlignment == ALIGN_PROPERTY_ON_COLON) {
+      if (hasElementType(childNode, COLON) && propertyAlignment == JsonPropertyAlignment.ALIGN_ON_COLON) {
         alignment = myParent.myPropertyValueAlignment;
       }
-      else if (JsonPsiUtil.isPropertyValue(childNode.getPsi()) && propertyAlignment == ALIGN_PROPERTY_ON_VALUE) {
+      else if (JsonPsiUtil.isPropertyValue(childNode.getPsi()) && propertyAlignment == JsonPropertyAlignment.ALIGN_ON_VALUE) {
         if (!hasElementType(childNode, JSON_CONTAINERS)) {
           alignment = myParent.myPropertyValueAlignment;
         }
       }
     }
-    return new JsonBlock(this, childNode, myCustomSettings, alignment, indent, wrap, mySpacingBuilder);
+    return new JsonBlock(this, childNode, myOptions, alignment, indent, wrap, mySpacingBuilder);
   }
 
   @Override
