@@ -12,8 +12,8 @@ import consulo.codeEditor.EditorPopupHelper;
 import consulo.codeEditor.ScrollType;
 import consulo.json.localize.JsonLocalize;
 import consulo.language.Language;
+import consulo.language.editor.inspection.EditorQuickFixOnPsiElement;
 import consulo.language.editor.inspection.LocalInspectionTool;
-import consulo.language.editor.inspection.LocalQuickFixAndIntentionActionOnPsiElement;
 import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.editor.inspection.ProblemsHolder;
 import consulo.language.editor.intention.preview.IntentionPreviewInfo;
@@ -100,7 +100,7 @@ public class JsonDuplicatePropertyKeysInspection extends LocalInspectionTool {
         return new NavigateToDuplicatesFix(sameNamedKeys, element, entryKey);
     }
 
-    private static final class NavigateToDuplicatesFix extends LocalQuickFixAndIntentionActionOnPsiElement {
+    private static final class NavigateToDuplicatesFix extends EditorQuickFixOnPsiElement {
         private final @Nonnull Collection<SmartPsiElementPointer<PsiElement>> mySameNamedKeys;
         private final @Nonnull String myEntryKey;
 
@@ -111,16 +111,16 @@ public class JsonDuplicatePropertyKeysInspection extends LocalInspectionTool {
         }
 
         @Override
-        public @Nonnull LocalizeValue getText() {
+        public LocalizeValue getText() {
             return JsonLocalize.navigateToDuplicates();
         }
 
         @Override
-        public void invoke(@Nonnull Project project,
-                           @Nonnull PsiFile psiFile,
+        public void invoke(Project project,
+                           PsiFile psiFile,
                            @Nullable Editor editor,
-                           @Nonnull PsiElement startElement,
-                           @Nonnull PsiElement endElement) {
+                           PsiElement startElement,
+                           PsiElement endElement) {
             if (editor == null) {
                 return;
             }
@@ -170,12 +170,7 @@ public class JsonDuplicatePropertyKeysInspection extends LocalInspectionTool {
         }
 
         @Override
-        public @Nonnull IntentionPreviewInfo generatePreview(@Nonnull Project project, @Nonnull ProblemDescriptor previewDescriptor) {
-            return IntentionPreviewInfo.EMPTY;
-        }
-
-        @Override
-        public @Nonnull IntentionPreviewInfo generatePreview(@Nonnull Project project, @Nonnull Editor editor, @Nonnull PsiFile psiFile) {
+        public @Nonnull IntentionPreviewInfo generatePreview(Project project, ProblemDescriptor previewDescriptor) {
             return IntentionPreviewInfo.EMPTY;
         }
 

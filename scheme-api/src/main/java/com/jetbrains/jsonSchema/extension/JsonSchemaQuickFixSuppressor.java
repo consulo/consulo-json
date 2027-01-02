@@ -18,7 +18,6 @@ package com.jetbrains.jsonSchema.extension;
 
 import consulo.annotation.component.ComponentScope;
 import consulo.annotation.component.ExtensionAPI;
-import consulo.language.editor.intention.IntentionAction;
 import consulo.language.psi.PsiFile;
 
 /**
@@ -28,5 +27,5 @@ import consulo.language.psi.PsiFile;
  */
 @ExtensionAPI(ComponentScope.APPLICATION)
 public interface JsonSchemaQuickFixSuppressor {
-    boolean shouldSuppressFix(PsiFile file, Class<? extends IntentionAction> quickFixClass);
+    boolean shouldSuppressFix(PsiFile file, Class<?> quickFixClass);
 }

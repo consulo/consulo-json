@@ -16,6 +16,8 @@
  */
 package com.jetbrains.jsonSchema.impl.fixes;
 
+import com.intellij.json.JsonFileType;
+import com.intellij.json.JsonLanguage;
 import com.intellij.json.psi.JsonObject;
 import com.jetbrains.jsonSchema.JsonValidationError.MissingMultiplePropsIssueData;
 import com.jetbrains.jsonSchema.extension.JsonSchemaQuickFixSuppressor;
@@ -28,9 +30,11 @@ import consulo.annotation.component.ExtensionImpl;
 import consulo.application.Application;
 import consulo.codeEditor.Editor;
 import consulo.json.localize.JsonLocalize;
+import consulo.language.Language;
 import consulo.language.codeStyle.CodeStyleManager;
-import consulo.language.editor.intention.IntentionMetaData;
-import consulo.language.editor.intention.PsiElementBaseIntentionAction;
+import consulo.language.editor.intention.ElementIntentionTool;
+import consulo.language.editor.intention.IntentionContext;
+import consulo.language.editor.intention.IntentionExample;
 import consulo.language.psi.PsiElement;
 import consulo.language.psi.PsiFile;
 import consulo.language.psi.SmartPointerManager;
@@ -40,36 +44,63 @@ import consulo.project.Project;
 import consulo.util.lang.ref.SimpleReference;
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
 @ExtensionImpl
-@IntentionMetaData(ignoreId = "json.AddOptionalPropertiesIntention", fileExtensions = "json", categories = "JSON")
-public class AddOptionalPropertiesIntention extends PsiElementBaseIntentionAction {
-    public LocalizeValue getFamilyName() {
-        return JsonLocalize.intentionAddNotRequiredPropertiesFamilyName();
+public class AddOptionalPropertiesIntention extends ElementIntentionTool {
+    @Override
+    public String getId() {
+        return "json.AddOptionalPropertiesIntention";
     }
 
     @Override
-    public LocalizeValue getText() {
+    public Language getLanguage() {
+        return JsonLanguage.INSTANCE;
+    }
+
+    @Override
+    public LocalizeValue[] getGroupPath() {
+        return new LocalizeValue[0];
+    }
+
+    @Override
+    public LocalizeValue getDescription() {
+        return JsonLocalize.intentionAddOptionalPropertiesDescription();
+    }
+
+    @Override
+    public List<IntentionExample> getExamples() {
+        return List.of(new IntentionExample(
+            JsonFileType.INSTANCE,
+            JsonLocalize.intentionAddOptionalPropertiesBefore(),
+            JsonLocalize.intentionAddOptionalPropertiesAfter()
+        ));
+    }
+
+    @Override
+    public LocalizeValue getName() {
         return JsonLocalize.intentionAddNotRequiredPropertiesText();
     }
 
     @Override
     @RequiredReadAction
-    public boolean isAvailable(Project project, Editor editor, PsiElement element) {
+    protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
+        Project project = context.project();
+        Editor editor = context.editor();
         PsiElement obj = findContainingObjectNode(editor, element);
         if (obj == null) {
-            return false;
+            return null;
         }
         PsiFile file = Objects.requireNonNull(element.getContainingFile());
         if (Application.get().getExtensionPoint(JsonSchemaQuickFixSuppressor.class).anyMatchSafe(
             it -> it.shouldSuppressFix(file, AddOptionalPropertiesIntention.class)
         )) {
-            return false;
+            return null;
         }
         if (!JsonCachedValues.hasComputedSchemaObjectForFile(Objects.requireNonNull(obj.getContainingFile()))) {
-            return false;
+            return null;
         }
 
         JsonSchemaPropertiesInfo info = MissingOptionalPropertiesSearch.collectMissingPropertiesFromSchema(
@@ -77,12 +108,14 @@ public class AddOptionalPropertiesIntention extends PsiElementBaseIntentionActio
             project
         );
         MissingMultiplePropsIssueData missing = info == null ? null : info.getMissingKnownProperties();
-        return missing != null && !missing.myMissingPropertyIssues.isEmpty();
+        return missing != null && !missing.myMissingPropertyIssues.isEmpty() ? getName() : null;
     }
 
     @Override
     @RequiredWriteAction
-    public void invoke(Project project, Editor editor, PsiElement element) {
+    protected void applyFix(IntentionContext context, PsiElement element) {
+        Project project = context.project();
+        Editor editor = context.editor();
         PsiElement objCopy = findContainingObjectNode(editor, element);
         if (objCopy == null) {
             return;

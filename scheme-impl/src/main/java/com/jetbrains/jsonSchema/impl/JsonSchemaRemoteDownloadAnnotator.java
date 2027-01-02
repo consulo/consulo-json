@@ -22,16 +22,15 @@ import com.jetbrains.jsonSchema.internal.JsonFileResolver;
 import com.jetbrains.jsonSchema.remote.JsonSchemaRemoteContentService;
 import com.jetbrains.jsonSchema.remote.RemoteDownloadFailure;
 import consulo.application.dumb.DumbAware;
-import consulo.codeEditor.Editor;
 import consulo.document.util.TextRange;
 import consulo.json.localize.JsonLocalize;
 import consulo.language.editor.annotation.AnnotationHolder;
 import consulo.language.editor.annotation.Annotator;
 import consulo.language.editor.annotation.HighlightSeverity;
-import consulo.language.editor.intention.IntentionAction;
+import consulo.language.editor.inspection.LocalQuickFix;
+import consulo.language.editor.inspection.ProblemDescriptor;
 import consulo.language.psi.PsiComment;
 import consulo.language.psi.PsiElement;
-import consulo.language.psi.PsiFile;
 import consulo.localize.LocalizeValue;
 import consulo.project.Project;
 
@@ -95,7 +94,7 @@ public class JsonSchemaRemoteDownloadAnnotator implements Annotator, DumbAware {
         }
     }
 
-    private static final class RetrySchemaDownloadFix implements IntentionAction {
+    private static final class RetrySchemaDownloadFix implements LocalQuickFix {
         private final String myUrl;
 
         private RetrySchemaDownloadFix(String url) {
@@ -103,18 +102,19 @@ public class JsonSchemaRemoteDownloadAnnotator implements Annotator, DumbAware {
         }
 
         @Override
-        public LocalizeValue getText() {
+        public LocalizeValue getName() {
             return JsonLocalize.jsonSchemaRemoteDownloadRetry();
         }
 
         @Override
-        public boolean isAvailable(Project project, Editor editor, PsiFile psiFile) {
+        public boolean isAvailable(ProblemDescriptor descriptor) {
+            Project project = descriptor.getProject();
             JsonSchemaRemoteContentService remote = JsonSchemaRemoteContentService.getInstance(project);
             return remote.lastFailure(myUrl) == RemoteDownloadFailure.Failed || remote.isUnavailable(myUrl);
         }
 
         @Override
-        public void invoke(Project project, Editor editor, PsiFile psiFile) {
+        public void applyFix(Project project, ProblemDescriptor descriptor) {
             JsonSchemaRemoteContentService.getInstance(project).retryDownload(myUrl);
         }
 
