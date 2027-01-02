@@ -89,6 +89,9 @@ public class AddOptionalPropertiesIntention extends ElementIntentionTool {
     protected @Nullable LocalizeValue getFixName(IntentionContext context, PsiElement element) {
         Project project = context.project();
         Editor editor = context.editor();
+        if (editor == null) {
+            return null;
+        }
         PsiElement obj = findContainingObjectNode(editor, element);
         if (obj == null) {
             return null;
@@ -116,6 +119,9 @@ public class AddOptionalPropertiesIntention extends ElementIntentionTool {
     protected void applyFix(IntentionContext context, PsiElement element) {
         Project project = context.project();
         Editor editor = context.editor();
+        if (editor == null) {
+            return;
+        }
         PsiElement objCopy = findContainingObjectNode(editor, element);
         if (objCopy == null) {
             return;
